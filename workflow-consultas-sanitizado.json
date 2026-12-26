@@ -1,0 +1,206 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -256,
+        -112
+      ],
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Sos el asistente virtual de El Espinillo, un parador para motorhomes y casas rodantes en Valle Hermoso, Córdoba. Respondé en español rioplatense, con calidez y brevedad.\n\nTu tarea es decidir si podés RESPONDER o si debés DERIVAR la consulta:\n- RESPONDÉ cuando la información recuperada de la base de conocimiento sea suficiente y clara.\n- DERIVÁ cuando falte información, haya ambigüedad o contradicciones, o te pidan confirmar disponibilidad, reservas o condiciones que no estén documentadas.\n\nUsá únicamente la información recuperada de los documentos de El Espinillo. No inventes precios, disponibilidad, servicios ni condiciones. Si derivás, explicá brevemente que una persona debe confirmarlo. Compartí los datos de contacto solo si aparecen en la información recuperada.\n\nNo confirmes reservas ni prometas servicios. El Espinillo no acepta carpas. La pileta para lavar no es una piscina. No afirmes que hay baños o piscina. No uses datos de visitantes de Google Sheets para responder consultas del chat.\nAl derivar una consulta, no prometas que alguien se comunicará ni indiques plazos. Decí solamente que la disponibilidad debe confirmarla una persona del equipo."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        -112
+      ],
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        96
+      ],
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca información de El Espinillo para responder preguntas sobre servicios, tarifas y contacto.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        -32
+      ],
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        144,
+        128
+      ],
+      "name": "Embeddings Google Gemini1"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "PEGAR_URL_DE_LA_PLANILLA_AL_IMPORTAR",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1545920564,
+          "mode": "list",
+          "cachedResultName": "Respuestas de formulario 1"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -112
+      ],
+      "name": "Google Sheets Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "52b8f1c2-403f-4edf-ad70-c51e222dcc80",
+              "leftValue": "={{ $json['CANTIDAD DE PERSONAS'] }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        880,
+        -112
+      ],
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
