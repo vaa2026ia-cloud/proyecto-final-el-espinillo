@@ -2,7 +2,7 @@
 
 **Estudiante: Valeria Alba** · Proyecto de AI Automation
 
-> **Estado de esta entrega:** presento una versión preliminar funcional del workflow de consultas y de la validación de nuevas respuestas de Google Sheets. En “Pendientes antes de entregar” indico con claridad qué partes todavía debo completar para que el repositorio contenga todos los componentes solicitados.
+> **Estado de esta entrega:** incluyo los dos workflows exportados, pruebas reportadas y capturas. Los workflows están inactivos y requieren reconfigurar credenciales al importarlos. Documento también límites que siguen pendientes para una operación real, como almacenamiento RAG persistente y manejo automatizado de errores técnicos.
 
 ## 1. Mi caso de negocio
 
@@ -75,7 +75,7 @@ Al derivar una consulta, no prometas que alguien se comunicará ni indiques plaz
 - Le pregunté: **“¿Hay lugar disponible para el 10?”**. La primera respuesta prometía que alguien se comunicaría. Ajusté el mensaje del sistema para quitar esa promesa y volví a probar; la respuesta corregida indicó que la disponibilidad debe confirmarla una persona del equipo, sin prometer un plazo. Incluí la captura de esa ejecución.
 - Probé el disparador de Google Sheets con una fila ficticia. n8n recibió la fila y la condición de cantidad positiva pasó por la salida verdadera.
 
-Las pruebas funcionaron según lo reportado en n8n. Para el repositorio final todavía debo agregar capturas legibles de ambas respuestas del agente y de la carga y consulta RAG.
+Las pruebas se realizaron en n8n; las capturas correspondientes están incluidas en este repositorio. La respuesta sobre disponibilidad fue reportada por mí como la prueba posterior al ajuste del prompt.
 
 ## 4. Mi elección de modelo: nube o local
 
@@ -89,11 +89,13 @@ Para demostrar el RAG usé **Simple Vector Store de n8n**, los embeddings de Goo
 
 La limitación es que la Simple Vector Store no es persistente: los datos pueden perderse tras reinicios o purgas. Antes de usar el sistema con visitantes voy a migrar a una Vector Store persistente (por ejemplo, Supabase u otra alternativa), definir copias de seguridad y volver a probar la recuperación y los permisos. Supabase no forma parte de la implementación que validé en esta versión.
 
-## 6. Cómo contemplo errores y casos límite
+## 6. Errores y casos límite
 
-1. **Cantidad de visitantes vacía, cero o negativa:** el nodo If comprueba `CANTIDAD DE PERSONAS > 0`. Solo las filas con valores positivos pasan por la salida verdadera. Todavía debo decidir qué acción agregar a la salida falsa y probar valores inválidos.
-2. **Información ausente, ambigua o consulta de disponibilidad:** en el mensaje del sistema indiqué que el agente debe derivar el caso sin inventar, confirmar reservas ni prometer un plazo. Probé la pregunta de disponibilidad y corregí una respuesta que prometía contacto.
-3. **Validación antes de procesar un registro:** el nodo If comprueba que la cantidad sea mayor que cero. En la versión actual, ambas salidas terminan después de la validación; no se modifica información ni se envía una notificación. No incorporé un Error Workflow separado para fallos técnicos de Gemini o de la Vector Store; para este prototipo, el control explícito implementado es la validación del dato de entrada y la derivación por prompt.
+1. **Dato inválido de cantidad:** el nodo If evalúa `CANTIDAD DE PERSONAS > 0`. La prueba con el valor positivo 2 pasó por la salida verdadera. La salida falsa no tiene acciones conectadas, por lo que no avisa ni corrige el dato; valores cero, negativos o ausentes requieren atención manual.
+2. **Consulta sin información suficiente o sobre disponibilidad:** el prompt indica derivar, sin inventar datos, confirmar una reserva ni prometer contacto o plazo. Probé la pregunta “¿Hay lugar disponible para el 10?” y ajusté el prompt luego de que la primera respuesta prometiera contacto. La captura adjunta muestra la respuesta corregida según lo reportado en la prueba.
+3. **Fallo técnico del modelo o de la Vector Store:** no configuré ni probé un Error Workflow para errores de API, credenciales o almacenamiento. Si ocurre uno, no existe en esta exportación una notificación/recuperación automatizada; debo revisar la ejecución en n8n. La Simple Vector Store también puede perder los datos tras reinicio o purga.
+
+La rama de Sheets valida la entrada, pero sus dos salidas terminan sin acción posterior. La derivación del agente es verbal dentro de la respuesta del chat; no crea una tarea ni notifica al equipo.
 
 ## 7. Credenciales y privacidad
 
@@ -103,12 +105,12 @@ Mantengo privada la planilla de visitantes y uso datos ficticios para las prueba
 
 ## 8. Evidencias que adjunté
 
-- [Canvas del workflow de consultas](capturas/canvas-workflow.jpg)
-- [Canvas del workflow de carga RAG](capturas/canvas-carga-rag.jpg)
-- [Prueba de validación del nodo If](capturas/validacion-if-ejecucion.jpg)
-- [Consulta derivada por disponibilidad](capturas/consulta-derivada-disponibilidad.jpg)
+- [Canvas del workflow de consultas](canvas-workflow.jpg)
+- [Canvas del workflow de carga RAG](canvas-carga-rag.jpg)
+- [Prueba de validación del nodo If](validacion-if-ejecucion.jpg)
+- [Consulta derivada por disponibilidad](consulta-derivada-disponibilidad.jpg)
 
-Adjunté una captura de la ejecución exitosa del workflow de carga RAG (1 elemento procesado). Adjunté una captura legible de una consulta respondida con datos recuperados del RAG (“¿Aceptan mascotas?”). También adjunté la captura de la prueba de derivación por disponibilidad.
+Además, incluí [la ejecución de carga RAG](ejecucion-carga-rag.jpg) (1 elemento procesado) y [la consulta respondida con RAG sobre mascotas](consulta-rag-mascotas.jpg).
 
 ## 9. Alcance y pasos para reproducir
 
@@ -127,4 +129,4 @@ La Simple Vector Store permite reproducir la prueba en la instancia donde se car
 
 El cálculo de ROI de este README usa supuestos explícitos porque todavía no registré métricas históricas; actualizaré esos valores con datos reales cuando los mida.
 
-**Este proyecto cumple la demostración de automatización solicitada, con límites del prototipo documentados; no lo presento como un servicio de producción ni como un bot de WhatsApp ya conectado.**
+**Este es un prototipo de demostración, no un servicio de producción ni un bot de WhatsApp conectado. La planilla de visitantes permanece privada; los workflows exportados no incluyen credenciales ni su enlace.**
